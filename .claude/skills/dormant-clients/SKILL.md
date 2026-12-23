@@ -1,6 +1,6 @@
 ---
 name: dormant-clients
-description: Find past paying customers who went quiet - from the business's own invoicing export (iCount, Morning/Green Invoice, Rivhit, or any Excel/CSV) - by counting each deal once (not the invoice + receipt + proforma chain), measuring every customer against their OWN buying rhythm (a monthly client silent for 3 months is dormant, a yearly one is not), excluding anyone with a credit note or a dispute, ranking who is worth contacting first, matching each one to the natural next service from the business's real service list (renewal, upsell, a new service), and drafting a short personal WhatsApp/email message per customer that mentions what they bought - checked in code, no discounts in the first touch, and marked as advertising when it is an offer the customer was never told about (Israeli spam law). Never sends anything. Use when the user says "לקוחות רדומים", "תמצא לי לקוחות שלא קנו מזמן", "להחזיר לקוחות ישנים", "אפסייל ללקוחות עבר", "מי מהלקוחות שלי נעלם", "win back dormant customers", "reactivate past clients".
+description: Find past paying customers who went quiet - from the business's own invoicing export (iCount, Morning/Green Invoice, Rivhit, or any Excel/CSV) - by counting each deal once (not the invoice + receipt + proforma chain), measuring every customer against their OWN buying rhythm (a monthly client silent for 3 months is dormant, a yearly one is not), excluding anyone with a credit note or a dispute, ranking who is worth contacting first, matching each one to the natural next service from the business's real service list (renewal, upsell, a new service), and drafting a short personal WhatsApp/email message per customer that mentions what they bought - checked in code, no discounts in the first touch, and with no offer inside the message unless the customer agreed to, or was told about, marketing messages (Israeli spam law). Never sends anything. Use when the user says "לקוחות רדומים", "תמצא לי לקוחות שלא קנו מזמן", "להחזיר לקוחות ישנים", "אפסייל ללקוחות עבר", "מי מהלקוחות שלי נעלם", "win back dormant customers", "reactivate past clients".
 ---
 
 # לקוחות רדומים: מי קנה ונעלם, ומה להציע לו עכשיו
@@ -26,9 +26,9 @@ description: Find past paying customers who went quiet - from the business's own
    לא מרוצה. זה שיחה, לא הודעה שיווקית.)
 5. **ההצעה רק מרשימת השירותים האמיתית** ב-business.md. לא ממציאים שירות, מחיר או "הנחת חזרה".
 6. **בלי הנחה בפנייה הראשונה.** בלי אשמה ("לא שמענו ממך"), בלי "רק רציתי לבדוק". `check_messages.py` בודק.
-7. **החוק:** הודעה שמציעה משהו היא פרסומת. מותר ללקוח קיים בלי הסכמה **רק** אם הוא קיבל הודעה שישמשו את
-   פרטיו לשיווק והייתה לו אפשרות לסרב (30א(ג)) - ורוב העסקים לא עשו את זה. אז: או בדיקה בלי הצעה, או "פרסומת"
-   בהתחלה + דרך להסיר. `references/law.md`.
+7. **החוק:** הודעה שמציעה משהו היא פרסומת. מותר לשלוח אותה רק ללקוח שהסכים, או שקיבל הודעה מראש שיישלחו לו
+   הצעות, יכול היה לסרב ולא סירב (30א(ב), 30א(ג)). **לא הסכים ולא קיבל הודעה? רק בדיקה בלי הצעה.** המילה "פרסומת"
+   ואפשרות הסרה הן חובה בהצעה שמותר לשלוח, והן **לא** מתירות לשלוח הצעה שאסור. `references/law.md`.
 8. **פרטיות:** עובדים על הקובץ במחשב. לא מעלים ת"ז, לא שומרים שדות שלא צריך.
 9. **בלי קו מפריד ארוך.** עברית, בקול של העסק.
 
@@ -86,7 +86,10 @@ python3 $S/profile_customers.py $O/sales.csv --one-time-months <מהפרופיל
 - **חידוש** - אותו דבר שוב (ריטיינר שנגמר, עבודה עונתית).
 - **שדרוג / המשך** - הצעד הבא (לוגו לפני שנה → רענון מיתוג / דף נחיתה).
 - **שירות חדש** - משהו שלא היה כשהוא קנה ("חדש ב-2026" ב-business.md).
-- **בדיקה בלי הצעה** - "איך הלוגו עובד לכם?" כשאין התאמה טובה, או כשאסור להציע (שלב 0, שאלת ההודעה).
+- **בדיקה בלי הצעה** - "איך הלוגו עובד לכם?" כשאין התאמה טובה, או כשאסור להציע (`--no-notice`).
+
+**`--no-notice`:** כל ההודעות הן בדיקה. השירות המתאים עדיין נכתב בעמודת "הצעה" עם "(אחרי שעונה)", כדי שהמשתמש ידע על
+מה לדבר אם הלקוח עונה ומתעניין. הוא לא מוזכר בהודעה עצמה.
 
 כותבים `$O/messages.json` ו-`$O/reactivation.csv` (לקוח, סוג, למה, קנה, סה"כ, הצעה, סוג הודעה, הודעה, סטטוס).
 
@@ -96,7 +99,7 @@ python3 $S/profile_customers.py $O/sales.csv --one-time-months <מהפרופיל
 python3 $S/check_messages.py $O/messages.json $O/customers.json --services context/business.md [--no-notice]
 ```
 
-`--no-notice` אם הלקוחות לא קיבלו הודעה על שיווק. כל ❌ מתוקן, מריצים שוב עד 0.
+`--no-notice` אם הלקוחות לא הסכימו ולא קיבלו הודעה על שיווק, או שלא בטוח. כל ❌ מתוקן, מריצים שוב עד 0.
 
 ## שלב 6 - דוח סיום
 
@@ -105,7 +108,8 @@ python3 $S/check_messages.py $O/messages.json $O/customers.json --services conte
 200 שורות בייצוא · 102 עסקאות · סכום עיוור 492,100 ₪ מול נכון 248,700 ₪
 
 😴 6 לקוחות רדומים, קנו בעבר ב-85,900 ₪ · 🚫 1 לא לפנות (זיכוי במרץ)
-✉️ 6 הודעות אישיות, נבדקו · 4 בדיקות, 2 הצעות (מסומנות "פרסומת")
+✉️ 6 הודעות אישיות, נבדקו · כולן בדיקה בלי הצעה, כי הלקוחות לא קיבלו הודעה על שיווק
+💡 ל-5 מהם יש שירות מתאים בעמודת "הצעה" - לדבר עליו רק אחרי שהם עונים
 
 הראשון לפנות אליו: משרד עו"ד ברק - ריטיינר חודשי שנגמר לפני שנה.
 לשלוח ידנית, אחד-אחד. מי שעונה - לעדכן סטטוס בקובץ.

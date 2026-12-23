@@ -11,8 +11,10 @@ Rejects (❌):
 - "רק רציתי לעשות follow up", "מקווה שהכל טוב" - empty openers
 - no reference to what they bought (one word from their past items must appear)
 - an offer of a service that is not in business.md (when --services is given)
-- type "offer" while the profile says customers were NOT told about marketing (--no-notice): must start with
-  "פרסומת" and include a way to opt out - or be rewritten as a check-in
+- with --no-notice (customers never agreed to / were never told about marketing): any "offer", even one marked
+  "פרסומת" - the label does not make it lawful. Only check-ins pass
+- an "offer" (customers were told) that does not start with "פרסומת" or has no way to opt out
+- a "check-in" that sells: names the service in its "offer" field, or uses offer wording
 - a long dash
 
 Usage: python3 check_messages.py <dir>/messages.json <dir>/customers.json [--services context/business.md] [--no-notice]
@@ -31,6 +33,7 @@ GUILT = re.compile(r"לא שמענו ממך|לא שמעתי ממך|נעלמת|ה
 EMPTY = re.compile(r"follow ?up|פולואפ|מקווה שהכל טוב|רק רציתי")
 DISCOUNT = re.compile(r"הנחה|מבצע|רק היום|\d+\s*%|₪|ש\"ח|ש״ח|במחיר מיוחד|חינם")
 OPTOUT = re.compile(r"הסר|לא רלוונטי|לא מעוניינ|לא להמשיך")
+SELL = re.compile(r"התחלנו ל|הוספנו|שירות חדש|חדש אצלנו|אנחנו מציעים|רוצ(?:ה|ים) שאשלח|לשלוח (?:לך|לכם) (?:דוגמה|הצעה)|הצעת מחיר")
 STOP = {"עיצוב", "של", "את", "עם", "חודשי", "ריטיינר", "ו", "ל"}
 bad = 0
 for m in msgs:
@@ -57,8 +60,15 @@ for m in msgs:
     if m.get("type") == "offer":
         if services and m.get("offer") and m["offer"] not in services:
             issues.append(f"❌ השירות '{m['offer']}' לא מופיע ב-business.md")
-        if a.no_notice and not (t.startswith("פרסומת") and OPTOUT.search(t)):
-            issues.append("❌ הצעה ללקוח שלא קיבל הודעה על שיווק: 'פרסומת' בהתחלה + דרך להסיר, או לכתוב כבדיקה בלי הצעה")
+        if a.no_notice:
+            issues.append("❌ הצעה ללקוח שלא הסכים ולא קיבל הודעה על שיווק - אסור גם עם 'פרסומת'. לכתוב כבדיקה בלי הצעה")
+        elif not (t.startswith("פרסומת") and OPTOUT.search(t)):
+            issues.append("❌ הצעה בלי 'פרסומת' בהתחלה + דרך להסיר")
+    else:
+        svc = re.sub(r"\s*\(.*?\)", "", m.get("offer") or "").strip()
+        core = " ".join(svc.split()[:2])
+        if SELL.search(t) or (len(core.split()) == 2 and core in t and core not in " ".join(p["items"] if p else [])):
+            issues.append("❌ בדיקה שמציעה שירות - להוריד את ההצעה מההודעה")
     if issues:
         bad += sum(1 for i in issues if i.startswith("❌"))
         print(f"{c} ({m.get('type')}):")
